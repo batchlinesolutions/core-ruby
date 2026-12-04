@@ -1,9 +1,14 @@
 # frozen_string_literal: true
 
+require "securerandom"
+require "bls/core/resources/page"
+
 module Bls
   module Core
     module Testing
       class Fake
+        Page = Bls::Core::Page
+
         def self.configure(*); end
 
         class Allergen
@@ -68,6 +73,10 @@ module Bls
 
           def authenticate!; end
         end
+
+        class FulfillmentNotCreatedError < StandardError; end
+
+        class FulfillmentNotCancelledError < StandardError; end
       end
     end
   end

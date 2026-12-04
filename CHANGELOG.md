@@ -1,5 +1,35 @@
 ## [Unreleased]
 
+### Added
+
+- `Bls::Core::Fulfillment`, a CORE API (`Bls::Core::Object`) resource for
+  creating, retrieving, listing and cancelling fulfillments. `create!` requires
+  an `idempotency_key:` and sends it as the `X-Idempotency-Key` header.
+  `retrieve_all` requires `page:` and returns a `Bls::Core::Page`. Its
+  attributes match the V2 create payload, including `zip`; validation options
+  are passed as `skip_temperature_check:` and `skip_address_validation:`.
+- `Bls::Core::Page` to hold one page of a listing: its `content`,
+  `total_pages` and `total_elements`.
+- `Bls::Core::Shipment` to hold shipments returned with a fulfillment.
+- `Bls::Core::Address` and `Bls::Core::FulfillmentItem` to hold a
+  fulfillment's address and items.
+- `Bls::Core::AddressSerializer` and `Bls::Core::FulfillmentItemSerializer`
+  to build the address and items of the create request body.
+- Test fakes for `Fulfillment`, `Address`, `FulfillmentItem` and `Shipment`
+  in `bls/core/rspec`, with `FulfillmentNotCreatedError`,
+  `FulfillmentNotCancelledError` and `Page`.
+- `Bls::Core::FulfillmentNotCreatedError` and
+  `Bls::Core::FulfillmentNotCancelledError`.
+- `Bls::ApiClient` can send query params on GET and headers on POST, and
+  its responses carry the HTTP `status`.
+
+### Changed
+
+- API error messages describe the response's `validation_errors` (for
+  example `address.zip is invalid`) when it has no `details`. The list is
+  also available as `details`. When the body has no `status`, the error
+  takes the response's HTTP status.
+
 ## [0.2.0] - 2026-11-23
 
 ### Breaking changes
