@@ -21,16 +21,24 @@ module Bls
 
     def self.build(response)
       data = response.data
-      status = data.fetch(:status, data[:type])
+      status = data.fetch(:status) { response.status }
       title = data.fetch(:title, data[:message])
-      details = data[:details]
+      details = data[:details] || data[:validation_errors]
       new(status: status, title: title, details: details)
     end
 
     protected
 
     def description
-      details[:description]
+      if details.is_a?(Array)
+        validation_errors_description
+      else
+        details[:description]
+      end
+    end
+
+    def validation_errors_description
+      details.map { |error| "#{error[:field]} #{error[:error]}" }.join(", ")
     end
   end
 end
