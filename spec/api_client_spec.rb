@@ -63,6 +63,16 @@ RSpec.describe Bls::ApiClient do
       expect(JSON).to have_received(:parse)
     end
 
+    it "returns the HTTP status of the response" do
+      request = build_stubbed_post
+      stub_api_response response: build_response(http_status_code: 422)
+      client = Bls::ApiClient.new
+
+      result = client.execute_request(request: request, uri: request.uri)
+
+      expect(result.status).to eq(422)
+    end
+
     context "the response code is 204" do
       it "does not attempt to parse to response body as JSON" do
         request = build_stubbed_post
@@ -151,6 +161,17 @@ RSpec.describe Bls::ApiClient do
       expect(request.body).to eq(body.to_json)
     end
 
+    it "assigns the given headers to the request" do
+      stub_api_response
+      client = Bls::ApiClient.new
+      request = build_stubbed_post(url: "http://test.com/orders")
+
+      client.post(path: "http://test.com/orders", body: {},
+                  headers: { "X-Idempotency-Key" => "key-1" })
+
+      expect(request["X-Idempotency-Key"]).to eq("key-1")
+    end
+
     it "executes the request" do
       stub_api_response
       body = { test: "yes" }
@@ -226,6 +247,66 @@ RSpec.describe Bls::ApiClient do
         client.get(path: "http://test.com/orders/1", authorization: auth)
 
         expect(request["Authorization"]).to eq(auth.header)
+      end
+    end
+
+    context "when no params are provided" do
+      it "requests the path without a query string" do
+        stub_api_response
+        client = Bls::ApiClient.new
+        allow(Net::HTTP::Get).to receive(:new).and_call_original
+
+        client.get(path: "http://test.com/api/fulfillments")
+
+        expect(Net::HTTP::Get).to have_received(:new).with(
+          URI("http://test.com/api/fulfillments")
+        )
+      end
+    end
+
+    context "when params are provided" do
+      it "adds the params as part of the query string" do
+        stub_api_response
+        client = Bls::ApiClient.new
+        allow(Net::HTTP::Get).to receive(:new).and_call_original
+
+        client.get(path: "http://test.com/api/fulfillments",
+                   params: { delivery_date_from: "2024-02-13",
+                             delivery_date_to: nil, order_id: "abc" })
+
+        expect(Net::HTTP::Get).to have_received(:new).with(
+          URI("http://test.com/api/fulfillments?" \
+              "delivery_date_from=2024-02-13&order_id=abc")
+        )
+      end
+    end
+
+    context "when the path already has a query string" do
+      it "keeps the query string alongside the params" do
+        stub_api_response
+        client = Bls::ApiClient.new
+        allow(Net::HTTP::Get).to receive(:new).and_call_original
+
+        client.get(path: "http://test.com/api/fulfillments?page=1",
+                   params: { order_id: "abc" })
+
+        expect(Net::HTTP::Get).to have_received(:new).with(
+          URI("http://test.com/api/fulfillments?page=1&order_id=abc")
+        )
+      end
+    end
+
+    context "when the params are nil" do
+      it "requests the path without a query string" do
+        stub_api_response
+        client = Bls::ApiClient.new
+        allow(Net::HTTP::Get).to receive(:new).and_call_original
+
+        client.get(path: "http://test.com/api/fulfillments", params: nil)
+
+        expect(Net::HTTP::Get).to have_received(:new).with(
+          URI("http://test.com/api/fulfillments")
+        )
       end
     end
   end
