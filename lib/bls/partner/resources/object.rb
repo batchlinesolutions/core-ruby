@@ -3,6 +3,7 @@
 module Bls
   module Partner
     class Object < OpenStruct
+      include ActiveModel::Serialization
       extend Bls::ApiOperations::Retrieve
 
       def self.build(data)

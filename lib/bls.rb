@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
+require "active_model_serializers"
 require "active_support"
 require "active_support/core_ext/object/blank"
+require "active_support/core_ext/object/deep_dup"
 require "base64"
-require "delegate"
 require "json"
 require "net/http"
 require "ostruct"

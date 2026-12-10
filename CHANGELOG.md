@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+### Breaking changes
+
+- `to_json` on `Bls::Partner::RecipientSerializer`,
+  `Bls::Partner::OrderItemSerializer`, `Bls::Partner::MenuItemSerializer`,
+  `Bls::Core::AddressSerializer` and `Bls::Core::FulfillmentItemSerializer`
+  now returns a JSON String. Use `as_json` for the Hash.
+
 ### Added
 
 - `Bls::Core::Fulfillment`, a CORE API (`Bls::Core::Object`) resource for
@@ -29,6 +36,13 @@
   example `address.zip is invalid`) when it has no `details`. The list is
   also available as `details`. When the body has no `status`, the error
   takes the response's HTTP status.
+- The serializers are ActiveModel Serializers classes. `activemodel` and
+  `active_model_serializers` are new runtime dependencies.
+- An order item with no `protein_sku` is sent with `protein_sku` as `null`
+  instead of raising `NoMethodError`. Likewise, serializing a menu item
+  with an attribute that was never set gives `null` for it, and a
+  recipient attribute that was never set is left out of `ship_to`,
+  instead of raising `NoMethodError`.
 
 ## [0.2.0] - 2026-11-23
 

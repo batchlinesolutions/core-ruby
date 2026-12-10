@@ -2,29 +2,18 @@
 
 module Bls
   module Partner
-    class RecipientSerializer < SimpleDelegator
-      def to_json
-        recipient_object = {
-          name: name,
-          street1: street1,
-          street2: street2,
-          city: city,
-          state: state,
-          zip: zip,
-          zip4: zip4,
-          email: email,
-          phone: phone,
-          delivery_instructions: delivery_instructions,
-        }
-        remove_blank_values(recipient_object)
+    class RecipientSerializer < ActiveModel::Serializer
+      attributes :name, :street1, :street2, :city, :state, :zip, :zip4,
+                 :email, :phone, :delivery_instructions
+
+      def serializable_hash(*)
+        without_blank_values(super)
       end
 
       protected
 
-      def remove_blank_values(obj)
-        obj.delete_if do |_k, v|
-          v.blank?
-        end
+      def without_blank_values(attributes)
+        attributes.reject { |_name, value| value.blank? }
       end
     end
   end
