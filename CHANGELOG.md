@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Added
 
 - `Bls::Core::Fulfillment`, a CORE API (`Bls::Core::Object`) resource for
