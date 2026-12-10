@@ -151,6 +151,32 @@ RSpec.describe Bls::Partner::Order do
         expect(result[:validation_options]).to eq(expected_output)
       end
     end
+
+    context "when approved carriers are given" do
+      it "sends the approved carriers in the request" do
+        recipient = build(:recipient)
+        menu = build(:menu)
+        order = Bls::Partner::Order.new(recipient: recipient, menu: menu,
+                                        approved_carriers: ["FEDEX", "UPS"])
+        stub_api_response
+        request = build_stubbed_post
+
+        order.create!
+
+        expect(JSON.parse(request.body)).
+          to include("approved_carriers" => ["FEDEX", "UPS"])
+      end
+    end
+
+    context "when no approved carriers are given" do
+      it "sends nil, which the API reads as no carriers selected" do
+        order = build(:order)
+
+        result = order.request_body
+
+        expect(result).to include(approved_carriers: nil)
+      end
+    end
   end
 
   describe "#cancel!" do
