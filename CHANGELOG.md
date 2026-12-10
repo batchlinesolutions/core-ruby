@@ -22,6 +22,8 @@
   `Bls::Core::FulfillmentNotCancelledError`.
 - `Bls::ApiClient` can send query params on GET and headers on POST, and
   its responses carry the HTTP `status`.
+- `Bls::Partner::Order` accepts `approved_carriers:`, an array of carrier
+  names (`nil` by default), and sends it in the create request body.
 
 ### Changed
 
