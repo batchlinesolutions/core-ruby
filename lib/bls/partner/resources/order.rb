@@ -97,12 +97,12 @@ module Bls
         return if items.nil?
 
         items.map do |item|
-          OrderItemSerializer.new(item).to_json
+          OrderItemSerializer.new(item).as_json
         end
       end
 
       def ship_to
-        RecipientSerializer.new(recipient).to_json
+        RecipientSerializer.new(recipient).as_json
       end
 
       def validation_options

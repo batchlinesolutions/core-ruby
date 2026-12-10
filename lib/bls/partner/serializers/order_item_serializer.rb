@@ -2,14 +2,8 @@
 
 module Bls
   module Partner
-    class OrderItemSerializer < SimpleDelegator
-      def to_json
-        {
-          sku: sku,
-          protein_sku: protein_sku,
-          quantity: quantity,
-        }
-      end
+    class OrderItemSerializer < ActiveModel::Serializer
+      attributes :sku, :protein_sku, :quantity
     end
   end
 end

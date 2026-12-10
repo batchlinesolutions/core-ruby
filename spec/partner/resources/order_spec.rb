@@ -35,17 +35,32 @@ RSpec.describe Bls::Partner::Order do
     end
 
     it "assigns the recipient in the request body" do
-      recipient = build(:recipient)
-      ship_to = Bls::Partner::RecipientSerializer.new(recipient).to_json
-      menu = build(:menu, id: "2023-01-01")
-      order = Bls::Partner::Order.new(recipient: recipient, menu: menu)
-      body = build_order_response
-      response = build_response(body: body)
-      stub_api_response response: response
+      recipient = build(:recipient, name: "Amy Wong",
+                                    street1: "1 Planet Express Way",
+                                    street2: "Suite 3000",
+                                    city: "New New York",
+                                    state: "NY",
+                                    zip: "10001",
+                                    zip4: "4321",
+                                    email: "amy@planetexpress.com",
+                                    phone: "2125550100",
+                                    delivery_instructions: "Leave at the dock")
+      order = Bls::Partner::Order.new(recipient: recipient, menu: build(:menu))
 
       result = order.request_body
 
-      expect(result[:ship_to]).to eq(ship_to)
+      expect(result[:ship_to]).to eq(
+        name: "Amy Wong",
+        street1: "1 Planet Express Way",
+        street2: "Suite 3000",
+        city: "New New York",
+        state: "NY",
+        zip: "10001",
+        zip4: "4321",
+        email: "amy@planetexpress.com",
+        phone: "2125550100",
+        delivery_instructions: "Leave at the dock"
+      )
     end
 
     context "a recipient address value is an empty string" do
@@ -64,22 +79,47 @@ RSpec.describe Bls::Partner::Order do
     end
 
     it "assigns the order items in the request body" do
-      recipient = build(:recipient)
-      menu = build(:menu, id: "2023-01-01")
-      order_item = build(:order_item, quantity: 2)
-      order_item_serialized = Bls::Partner::OrderItemSerializer.
-                              new(order_item).
-                              to_json
-      order = Bls::Partner::Order.new(recipient: recipient, menu: menu,
-                                          items: [order_item])
-      body = build_order_response
-      response = build_response(body: body)
-      stub_api_response response: response
-      expected_output = [order_item_serialized]
+      order_item = build(:order_item, sku: "IF2331", protein_sku: "IF8291",
+                                      quantity: 2)
+      order = Bls::Partner::Order.new(recipient: build(:recipient),
+                                      menu: build(:menu), items: [order_item])
 
       result = order.request_body
 
-      expect(result[:items]).to eq(expected_output)
+      expect(result[:items]).to eq(
+        [{ sku: "IF2331", protein_sku: "IF8291", quantity: 2 }]
+      )
+    end
+
+    context "when an order item has no protein sku" do
+      it "assigns the item with a nil protein sku" do
+        order_item = build(:order_item, sku: "IF2331", protein_sku: nil,
+                                        quantity: 2)
+        order = Bls::Partner::Order.new(recipient: build(:recipient),
+                                        menu: build(:menu),
+                                        items: [order_item])
+
+        result = order.request_body
+
+        expect(result[:items]).to eq(
+          [{ sku: "IF2331", protein_sku: nil, quantity: 2 }]
+        )
+      end
+    end
+
+    context "when an order item was built without a protein sku" do
+      it "assigns the item with a nil protein sku" do
+        order_item = Bls::Partner::OrderItem.new(sku: "IF2331", quantity: 2)
+        order = Bls::Partner::Order.new(recipient: build(:recipient),
+                                        menu: build(:menu),
+                                        items: [order_item])
+
+        result = order.request_body
+
+        expect(result[:items]).to eq(
+          [{ sku: "IF2331", protein_sku: nil, quantity: 2 }]
+        )
+      end
     end
 
     it "assigns the reference id as a string in the request body" do
