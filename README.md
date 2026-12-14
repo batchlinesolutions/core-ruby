@@ -46,11 +46,36 @@ After checking out the repo, run `bin/setup` to install dependencies. Then, run
 `rake spec` to run the tests. You can also run `bin/console` for an interactive
 prompt that will allow you to experiment.
 
-To install this gem onto your local machine, run `bundle exec rake install`. To
-release a new version, update the version number in `lib/bls/version.rb`, and
-then run `bundle exec rake release`, which will create a git tag for the
-version, push git commits and the created tag, and push the `.gem` file to
-[rubygems.org](https://rubygems.org).
+To install this gem onto your local machine, run `bundle exec rake install`.
+
+## Releasing
+
+A release is a pull request that bumps the version, followed by a `vx.y.z` tag
+on `main`.
+
+While the version is below 1.0, a release is minor for breaking changes and
+additions, and patch for fixes. From 1.0, the gem follows
+[Semantic Versioning](https://semver.org).
+
+To release, open a pull request that does the following:
+
+1. Bump `Bls::VERSION` in `lib/bls/version.rb`.
+2. Add a `## [x.y.z] - YYYY-MM-DD` heading, with the release date, to
+   `CHANGELOG.md`, above the entries being released.
+3. Leave an empty `## [Unreleased]` section at the top of `CHANGELOG.md`.
+4. Run `bundle install`, so that `Gemfile.lock` carries the new version.
+5. Title the pull request `Release x.y.z`.
+
+Once the pull request has merged, its author tags the merge commit on an
+up-to-date `main` and pushes that tag.
+
+```
+git tag vx.y.z
+git push origin vx.y.z
+```
+
+No GitHub release is created. The dated section in `CHANGELOG.md` is the
+release note.
 
 ## Testing
 
