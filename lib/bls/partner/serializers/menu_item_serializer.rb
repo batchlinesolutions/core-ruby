@@ -2,7 +2,7 @@
 
 module Bls
   module Partner
-    class MenuItemSerializer < ActiveModel::Serializer
+    class MenuItemSerializer < Serializer
       attributes :id, :sku, :name
     end
   end

@@ -2,7 +2,7 @@
 
 module Bls
   module Core
-    class AddressSerializer < ActiveModel::Serializer
+    class AddressSerializer < Serializer
       attributes :name, :company, :street1, :street2, :city, :state, :zip,
                  :zip4, :country, :email, :phone, :delivery_notes
 

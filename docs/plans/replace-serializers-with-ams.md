@@ -1,15 +1,25 @@
-# Replace the hand-written serializers with ActiveModel Serializers
+# Replace the hand-written serializers with ActiveModel serialization
 
 Issue: https://github.com/batchlinesolutions/core-ruby/issues/50
 
 ## Goal
 
-The gem's five serializers are ActiveModel Serializers (AMS) classes
-instead of hand-written `SimpleDelegator` classes, with `activemodel` and
-`active_model_serializers` as runtime dependencies. The JSON bodies sent
-to the CORE and Partner APIs are what they are today: this is a
-behavior-preserving refactor, with the one edge recorded under
-**Edge cases**.
+The gem's five serializers are built on `ActiveModel::Serializers::JSON`,
+through a small `Bls::Serializer` base class, instead of hand-written
+`SimpleDelegator` classes, with `activemodel` as the one new runtime
+dependency. The JSON bodies sent to the CORE and Partner APIs are what
+they are today: this is a behavior-preserving refactor, with the one edge
+recorded under **Edge cases**.
+
+**Revised after the review on PR #54.** The plan first used the
+`active_model_serializers` gem (AMS `~> 0.10`). The review blocked that:
+gobble, the gem's main consumer, pins `active_model_serializers "0.8.3"`
+and tracks this gem's `main`, so its bundle could not resolve; AMS also
+made `actionpack` a runtime dependency and loaded a Railtie in the host
+app. The human accepted the review's alternative ("accept all changes,
+update the plan and then implement #1"). Where the sections below
+changed, they describe the code as it is after that rework (Order of
+work, item 8).
 
 ## Acceptance criteria
 
@@ -57,11 +67,12 @@ through its use. This one spec file is an exception the human approved
 (see **Open questions**, 7).
 
 9. A menu item is serialized as exactly `{ id:, sku:, name: }`. The
-   example calls `as_json` on the serializer. **Because `as_json` does
-   not exist on the hand-written class, write this example against
-   `to_json` first, see it green against today's code, and change the
-   call to `as_json` in the same item that converts the serializer**
-   (Order of work, item 5). The expected Hash does not change.
+   example calls `serializable_hash` on the serializer (`as_json` gives
+   String keys under `ActiveModel::Serializers::JSON`). The example was
+   written against `to_json` first, green against the hand-written
+   class, moved to `as_json` when the serializer went onto AMS, and to
+   `serializable_hash` in the review rework (Order of work, item 8).
+   The expected Hash never changed.
 
 ### Checks
 
@@ -128,30 +139,36 @@ stay as they are. `spec/partner/resources/inventory_level_spec.rb`
    checks again (criteria 10 and 11): both pass.
 7. [x] Add the `CHANGELOG.md` entries under `[Unreleased]`, then run
    everything under **Verification**.
+8. [x] Review rework (PR #54), replacing what items 3–5 did with AMS:
+   add `Bls::Serializer` (`lib/bls/serializer.rb`, required from
+   `lib/bls.rb`); the five serializers inherit from it; the four
+   resource call sites and the menu item spec call `serializable_hash`;
+   `include ActiveModel::Serialization` comes out of both `Object` base
+   classes; `lib/bls.rb` requires `active_model` instead of
+   `active_model_serializers` and drops the `deep_dup` require; the
+   gemspec drops `active_model_serializers`; `Gemfile.lock` regenerated;
+   the `CHANGELOG.md` entries reworded. Criteria 1–11 stay green.
 
 ## Approach
 
 **Dependencies**
 
-- `bls-core.gemspec`: `spec.add_dependency "active_model_serializers",
-  "~> 0.10"` and `spec.add_dependency "activemodel", ">= 5.0"` (the same
-  bound as `activesupport`), kept in alphabetical order with the
-  existing line. Nothing already in the project does this job:
-  `activesupport` has no serializer layer, and the reviewer asked for
-  these two by name (issue #50).
+- `bls-core.gemspec`: `spec.add_dependency "activemodel", ">= 5.0"` (the
+  same bound as `activesupport`), kept in alphabetical order with the
+  existing line. `active_model_serializers` is **not** a dependency: it
+  conflicts with the 0.8.3 pin in gobble and brings in `actionpack` and
+  a Railtie (review on PR #54).
 - `Gemfile.lock` is generated: run `bundle install` from the repository
-  root (needs network). Never edit it by hand. Expect a large diff: AMS
-  0.10 brings in `actionpack`, `actionview`, `jsonapi-renderer`,
-  `case_transform`, `nokogiri` and their dependencies. `activesupport`
-  should stay on its locked 7.0.x line; Ruby 3.1.4 cannot take Rails 8.
-  A previous attempt resolved AMS 0.10.16 with `activemodel` 7.0.5.1.
+  root. Never edit it by hand. It adds `activemodel` 7.0.5.1 and nothing
+  else; `activesupport` stays on its locked 7.0.x line.
 
 **Loading** — `lib/bls.rb`
 
-- Add `require "active_model_serializers"` with the other third-party
-  requires at the top, in alphabetical order. Both `bls/core` and
-  `bls/partner` use it, so it belongs in the shared entry point, not in
-  either namespace's file.
+- Add `require "active_model"` with the other third-party requires at
+  the top, in alphabetical order, and `require "bls/serializer"` with
+  the gem's own shared files. Both `bls/core` and `bls/partner` use
+  them, so they belong in the shared entry point, not in either
+  namespace's file.
 - Remove `require "delegate"` once no serializer uses `SimpleDelegator`
   (nothing else in `lib/` or `spec/` uses a delegator).
 - `lib/bls/core.rb` and `lib/bls/partner.rb` keep their serializer
@@ -160,22 +177,26 @@ stay as they are. `spec/partner/resources/inventory_level_spec.rb`
 **Resources**
 
 - `lib/bls/core/resources/object.rb` and
-  `lib/bls/partner/resources/object.rb`: include
-  `ActiveModel::Serialization`, which gives every resource
-  `read_attribute_for_serialization`. An attribute the `OpenStruct`
-  does not hold reads as `nil`, so the `self[:attr]` workaround the
-  Core serializers carry is not needed afterwards.
+  `lib/bls/partner/resources/object.rb` do not change: the serializer
+  reads from the resource with `public_send`, so the resources need no
+  `ActiveModel::Serialization`. An attribute the `OpenStruct` does not
+  hold reads as `nil`, so the `self[:attr]` workaround the Core
+  serializers carried is not needed afterwards.
 - `lib/bls/core/resources/fulfillment.rb`: `items_serialized` (line 161)
-  and `address_serialized` (line 168) call `as_json` instead of
-  `to_json`. Nothing else in the class changes; `request_body` and its
-  helpers stay (moving them is issue #52).
+  and `address_serialized` (line 168) call `serializable_hash` instead
+  of `to_json`. Nothing else in the class changes; `request_body` and
+  its helpers stay (moving them is issue #52).
 - `lib/bls/partner/resources/order.rb`: `items_json` (line 100) and
-  `ship_to` (line 105) call `as_json` instead of `to_json`. Nothing
-  else changes; `request_body` stays memoised.
+  `ship_to` (line 105) call `serializable_hash` instead of `to_json`.
+  Nothing else changes; `request_body` stays memoised.
 
 **Serializers** — one class per file, nested in `module Bls; module
 Core` or `module Partner` like today, each inheriting from
-`ActiveModel::Serializer` and declaring its fields with `attributes`
+`Bls::Serializer` and declaring its fields with `attributes`.
+`Bls::Serializer` (`lib/bls/serializer.rb`) includes
+`ActiveModel::Serializers::JSON`, holds the wrapped `object`, keeps the
+declared names in a class attribute, and reads each one from the object
+in `read_attribute_for_serialization`
 
 | Class | Attributes | Rule for empty values (as today) |
 |---|---|---|
@@ -185,25 +206,18 @@ Core` or `module Partner` like today, each inheriting from
 | `Partner::OrderItemSerializer` | `sku`, `protein_sku`, `quantity` | nothing omitted; nil is sent |
 | `Partner::MenuItemSerializer` | `id`, `sku`, `name` | nothing omitted; nil is sent |
 
-- Where a rule omits values, apply it to the Hash AMS builds (override
-  `serializable_hash`, call `super`, filter) through a protected method
-  whose name says what it does (`without_blank_values`,
-  `without_nil_values`), not an inline block. There is no shared base
-  class: the human chose to keep each serializer's rule as it is, and a
-  base class would exist only to share two one-line filters between two
-  namespaces that must stay independent.
-- No `to_json` is hand-written anywhere; AMS provides it, returning a
-  JSON String. Callers that need the Hash use `as_json`, which returns
-  symbol keys.
-- Call serializers directly (`Serializer.new(object).as_json`). Do not
-  go through `ActiveModelSerializers::SerializableResource`: it needs
-  `model_name` on every resource class and logs a
-  `[active_model_serializers] Rendered ...` line on every call.
-- None of the five has an association, so the
-  `active_support/core_ext/object/deep_dup` require that AMS needs for
-  associations outside Rails is not needed here. If AMS raises
-  `NoMethodError` for `deep_dup` anyway, add that require next to the
-  AMS one in `lib/bls.rb`.
+- Where a rule omits values, apply it to the Hash ActiveModel builds
+  (override `serializable_hash`, call `super`, filter) through a
+  protected method whose name says what it does
+  (`without_blank_values`, `without_nil_values`), not an inline block.
+  The base class holds only what all five share (the object, the
+  declared attributes, reading them); each serializer keeps its own
+  nil/blank rule.
+- No `to_json` is hand-written anywhere; ActiveModel and ActiveSupport
+  provide it, returning a JSON String. Callers that need the Hash use
+  `serializable_hash`, which returns symbol keys. `as_json` returns
+  String keys, so the resources do not use it.
+- Call serializers directly (`Serializer.new(object).serializable_hash`).
 
 **What travels with the change**
 
@@ -212,9 +226,9 @@ Core` or `module Partner` like today, each inheriting from
     on `Bls::Partner::RecipientSerializer`, `OrderItemSerializer` and
     `MenuItemSerializer`, and on `Bls::Core::AddressSerializer` and
     `FulfillmentItemSerializer`, now returns a JSON String; the Hash is
-    `as_json`;
-  - that `activemodel` and `active_model_serializers` are new runtime
-    dependencies;
+    `serializable_hash`;
+  - that `activemodel` is a new runtime dependency and the serializers
+    are built on `Bls::Serializer`;
   - that an order item with no `protein_sku` is sent as `null` instead
     of raising `NoMethodError`.
 
@@ -249,7 +263,7 @@ All from the repository root.
   `spec/core/resources/fulfillment_spec.rb` and
   `spec/partner/serializers/menu_item_serializer_spec.rb`).
 - `bundle exec rubocop` followed by **each changed or added file by its
-  explicit path** (`lib/bls.rb`, the two `object.rb` files,
+  explicit path** (`lib/bls.rb`, `lib/bls/serializer.rb`,
   `fulfillment.rb`, `order.rb`, the five serializers, and the changed
   spec files). `.rubocop.yml`'s `AllCops: Include` makes `bundle exec
   rake` inspect only the Rakefile; explicit file paths are inspected.
@@ -262,10 +276,14 @@ All from the repository root.
 ## Interfaces and compatibility
 
 - **Runtime dependencies.** Consumers of the gem now install
-  `activemodel`, `active_model_serializers` and what those bring in
-  (`actionpack` and its tree).
+  `activemodel` (`>= 5.0`), which a Rails app already has. Nothing
+  constrains a consumer's `active_model_serializers` version.
+- **`Bls::Serializer`** is a new public class.
 - **`to_json` on the five serializers** returned a Hash and now returns
-  a JSON String; the Hash is `as_json`. The three Partner serializers
+  a JSON String; the Hash is `serializable_hash`. Gobble's
+  `app/models/regional_menus/menu_items_external_id_assigner.rb` uses
+  the result of `MenuItemSerializer#to_json` as a Hash and has to
+  change when gobble updates the gem. The three Partner serializers
   shipped in 0.2.0, so a consumer calling them directly is affected.
   The two Core serializers are under `[Unreleased]` on `main`, and
   become released if PR #53 merges first. The project is pre-1.0 and
@@ -284,8 +302,8 @@ All from the repository root.
 - **The one behavior change.** An order item (or menu item) on which an
   attribute was never set at all raises `NoMethodError` in the
   hand-written serializer today, because `SimpleDelegator` forwards
-  only what the `OpenStruct` responds to. Under AMS it is sent as
-  `null`. The human accepted this; it is recorded in the changelog and
+  only what the `OpenStruct` responds to. Under `Bls::Serializer` it is
+  sent as `null`. The human accepted this; it is recorded in the changelog and
   has no test, because it cannot be green both before and after.
 - A resource built with `Object.build` (through `JSON.parse`) and one
   built with `new` both serialize: both are `OpenStruct`s.
@@ -321,10 +339,14 @@ go-ahead that accepted every lean as written):
    the human to do.
 2. **One pull request** for Core and Partner together.
 3. **AMS `~> 0.10` and `activemodel >= 5.0`**, knowing AMS brings in
-   `actionpack` and is in maintenance mode.
+   `actionpack` and is in maintenance mode. *Reversed after the review
+   on PR #54:* `activemodel >= 5.0` only, with
+   `ActiveModel::Serializers::JSON`.
 4. **`to_json` changes its return type**, recorded as a breaking change.
 5. **Each serializer keeps its own nil/blank rule**; no shared base
-   class.
+   class. *Changed after the review on PR #54:* a `Bls::Serializer`
+   base class holds what `ActiveModel::Serializer` used to provide;
+   each serializer still keeps its own rule.
 6. **An unset order item attribute is sent as `null`** instead of
    raising.
 7. **`MenuItemSerializer` gets one serializer spec**, an approved
@@ -336,11 +358,16 @@ go-ahead that accepted every lean as written):
 
 Judgment calls made while writing the plan:
 
-- The AMS require goes in `lib/bls.rb` rather than in `core.rb` and
-  `partner.rb`, because both use it.
-- Criterion 9 is written against `to_json` first and switched to
-  `as_json` when the serializer converts, since `as_json` is the only
-  Hash-returning call that exists afterwards and does not exist before.
+- The ActiveModel require goes in `lib/bls.rb` rather than in `core.rb`
+  and `partner.rb`, because both use it.
+- Criterion 9 was written against `to_json` first and switched when the
+  serializer converted, since no Hash-returning call exists both before
+  and after.
+- In the review rework, `Bls::Serializer#attributes` builds its Hash
+  with `to_h` rather than the review's `index_with`, and sets the class
+  attribute's default by assignment rather than `default:`, so the
+  class does not need a newer ActiveSupport than the gemspec's
+  `>= 5.0` allows.
 
 History: the request began as issue #52, was changed by the human to
 "#52 with AMS", and then to "just focus on solving issue #50". Issue

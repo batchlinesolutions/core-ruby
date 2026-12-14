@@ -2,7 +2,7 @@
 
 module Bls
   module Partner
-    class OrderItemSerializer < ActiveModel::Serializer
+    class OrderItemSerializer < Serializer
       attributes :sku, :protein_sku, :quantity
     end
   end

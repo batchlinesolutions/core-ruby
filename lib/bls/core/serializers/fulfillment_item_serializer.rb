@@ -2,7 +2,7 @@
 
 module Bls
   module Core
-    class FulfillmentItemSerializer < ActiveModel::Serializer
+    class FulfillmentItemSerializer < Serializer
       attributes :reference_item_id, :code, :packaging_group, :quantity
 
       def serializable_hash(*)

@@ -2,7 +2,7 @@
 
 module Bls
   module Partner
-    class RecipientSerializer < ActiveModel::Serializer
+    class RecipientSerializer < Serializer
       attributes :name, :street1, :street2, :city, :state, :zip, :zip4,
                  :email, :phone, :delivery_instructions
 
