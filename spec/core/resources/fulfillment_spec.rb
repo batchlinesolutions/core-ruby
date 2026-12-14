@@ -150,6 +150,20 @@ RSpec.describe Bls::Core::Fulfillment do
       expect(result[:items]).to eq([{ code: "MP0001", quantity: 2 }])
     end
 
+    context "when an item has a reference item id and a packaging group" do
+      it "assigns them with the item" do
+        fulfillment_item = build(:fulfillment_item, reference_item_id: "ri-1",
+                                                    packaging_group: "PG1")
+        fulfillment = build(:fulfillment, items: [fulfillment_item])
+
+        result = fulfillment.request_body
+
+        expect(result[:items]).to contain_exactly(
+          include(reference_item_id: "ri-1", packaging_group: "PG1")
+        )
+      end
+    end
+
     it "assigns optional fulfillment attributes when provided" do
       fulfillment = build(:fulfillment, carrier: "FEDEX",
                                         packing_treatment: "STANDARD",
