@@ -10,12 +10,15 @@ module Bls
       INITIALIZED = "initialized"
       PROCESSED = "processed"
 
-      attr_reader :skip_temperature_check, :skip_address_check
+      attr_reader :skip_temperature_check, :skip_address_check,
+                  :approved_carriers
 
-      def initialize(skip_temperature_check: false, skip_address_check: false, **)
+      def initialize(skip_temperature_check: false, skip_address_check: false,
+                     approved_carriers: nil, **)
         super
         @skip_temperature_check = skip_temperature_check
         @skip_address_check = skip_address_check
+        @approved_carriers = approved_carriers
       end
 
       def self.build_from_response(data)
@@ -58,7 +61,7 @@ module Bls
           validation_options: validation_options,
           callback_url: callback_url,
           callback_headers: callback_headers,
-        }
+        }.merge(carrier_restriction)
       end
 
       def cancelled?
@@ -110,6 +113,12 @@ module Bls
           skip_temperature_check: skip_temperature_check,
           skip_address_check: skip_address_check,
         }
+      end
+
+      def carrier_restriction
+        return {} if approved_carriers.blank?
+
+        { approved_carriers: approved_carriers }
       end
     end
   end
