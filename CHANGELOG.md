@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Added
+
+- `Bls::Partner::Order` accepts `approved_carriers:`, an array of carrier
+  names (`nil` by default), and sends it in the create request body when
+  carriers are given. With `nil` or an empty array the key is left out.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added
