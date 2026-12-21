@@ -158,14 +158,14 @@ module Bls
         return if items.nil?
 
         items.map do |item|
-          FulfillmentItemSerializer.new(item).to_json
+          FulfillmentItemSerializer.new(item).serializable_hash
         end
       end
 
       def address_serialized
         return if address.nil?
 
-        AddressSerializer.new(address).to_json
+        AddressSerializer.new(address).serializable_hash
       end
 
       def validation_options
