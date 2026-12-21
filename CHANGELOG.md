@@ -1,10 +1,29 @@
 ## [Unreleased]
 
+### Breaking changes
+
+- `to_json` on `Bls::Partner::RecipientSerializer`,
+  `Bls::Partner::OrderItemSerializer`, `Bls::Partner::MenuItemSerializer`,
+  `Bls::Core::AddressSerializer` and `Bls::Core::FulfillmentItemSerializer`
+  now returns a JSON String. Use `serializable_hash` for the Hash: a caller
+  that used the result of `to_json` as a Hash has to change.
+
 ### Added
 
 - `Bls::Partner::Order` accepts `approved_carriers:`, an array of carrier
   names (`nil` by default), and sends it in the create request body when
   carriers are given. With `nil` or an empty array the key is left out.
+
+### Changed
+
+- The serializers are built on `ActiveModel::Serializers::JSON`, through the
+  new `Bls::Serializer` base class. `activemodel` is a new runtime
+  dependency.
+- An order item with no `protein_sku` is sent with `protein_sku` as `null`
+  instead of raising `NoMethodError`. Likewise, serializing a menu item
+  with an attribute that was never set gives `null` for it, and a
+  recipient attribute that was never set is left out of `ship_to`,
+  instead of raising `NoMethodError`.
 
 ## [0.3.0] - 2026-12-10
 

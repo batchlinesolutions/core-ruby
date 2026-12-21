@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
+require "active_model"
 require "active_support"
 require "active_support/core_ext/object/blank"
 require "base64"
-require "delegate"
 require "json"
 require "net/http"
 require "ostruct"
@@ -17,3 +17,4 @@ require "bls/authorization/bearer"
 require "bls/authorization/blank"
 require "bls/api_client"
 require "bls/api_operations/retrieve"
+require "bls/serializer"
