@@ -74,6 +74,8 @@ module Bls
           def authenticate!; end
         end
 
+        class AddressNotVerifiedError < StandardError; end
+
         class FulfillmentNotCreatedError < StandardError; end
 
         class FulfillmentNotCancelledError < StandardError; end

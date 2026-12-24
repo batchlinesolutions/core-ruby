@@ -13,6 +13,14 @@
 - `Bls::Partner::Order` accepts `approved_carriers:`, an array of carrier
   names (`nil` by default), and sends it in the create request body when
   carriers are given. With `nil` or an empty array the key is left out.
+- `Bls::Core::Address#verify!` asks CORE whether an address is deliverable and
+  returns a new address built from the response, whose `valid?` gives CORE's
+  answer. An address that was never verified is not valid.
+- `Bls::Core::AddressNotVerifiedError`, raised by `verify!` when the response
+  is not successful.
+- The testing fake's address has `verify!` and `valid?`, and the fake defines
+  `AddressNotVerifiedError`. A fake address is verified as valid unless it is
+  built with `valid: false`.
 
 ### Changed
 

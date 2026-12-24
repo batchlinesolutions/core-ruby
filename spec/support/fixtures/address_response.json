@@ -1,0 +1,23 @@
+{
+  "valid": true,
+  "residential": true,
+  "zip4": "string",
+  "validation_state": "VERIFIED",
+  "error_message": "string",
+  "suggestions": [
+    {
+      "address": {
+        "street1": "string",
+        "street2": "string",
+        "city": "string",
+        "state": "AL",
+        "zip": "string",
+        "zip4": "string"
+      },
+      "residential": true,
+      "confirm_zip4": true,
+      "address_dpv_match_code": "string",
+      "delivery_point_barcode": "string"
+    }
+  ]
+}
