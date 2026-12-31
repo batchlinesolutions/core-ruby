@@ -16,6 +16,7 @@
 
 ### Changed
 
+- Corrected the homepage and changelog links in the gem metadata.
 - The serializers are built on `ActiveModel::Serializers::JSON`, through the
   new `Bls::Serializer` base class. `activemodel` is a new runtime
   dependency.

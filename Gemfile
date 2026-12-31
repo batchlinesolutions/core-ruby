@@ -4,7 +4,7 @@ source "https://rubygems.org"
 
 ruby "3.1.4"
 
-# Specify your gem's dependencies in intelligent-foods-ruby.gemspec
+# Specify your gem's dependencies in bls-core.gemspec
 gemspec
 
 group :development, :test do
