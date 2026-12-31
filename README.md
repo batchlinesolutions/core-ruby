@@ -2,14 +2,14 @@
 
 ## Installation
 
-Install the gem and add to the application's Gemfile by executing:
+Add the Git repository to your application's Gemfile:
 
-    $ bundle add bls-core
+```ruby
+gem "bls-core", git: "https://github.com/batchlinesolutions/core-ruby.git", branch: "main"
+```
 
-If bundler is not being used to manage dependencies, install the gem by
-executing:
-
-    $ gem install bls-core
+Run `bundle install`. To pin a release, replace `branch: "main"` with
+`tag:` and an existing [release tag](https://github.com/batchlinesolutions/core-ruby/tags).
 
 ## Getting Started
 
